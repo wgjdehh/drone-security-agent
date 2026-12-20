@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drone Security Analyst</title>
+<link rel="icon" href="data:,">
+<meta name="claude:search" content="An operations dashboard for an AI agent that watches a property through a docked drone. Replay a simulated 24-hour mission on a property map, see alerts with their evidence and risk factors, query the frame-by-frame index, ask follow-up questions, and run baseline-versus-agent experiments. Dark control-room console, similar to a security operations centre or drone fleet dashboard.">
+<style>
+/* Fonts are bundled with the page (no outside requests), so the page works for anyone with the link. */
+@font-face{font-family:"Manrope";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/manrope-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/manrope-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/manrope-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/manrope-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/manrope-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+
+:root{color-scheme:dark;--bg:#080c14;--bg2:#0d1320;--panel:#111a2b;--panel2:#16213a;--line:#223150;--ink:#e9eef7;--mute:#93a1ba;--dim:#62708a;--acc:#4c8dff;--acc2:#2ad4c0;--p1:#ff4d5e;--p2:#ff9a3c;--p3:#f2cc4d;--p4:#64748b;--ok:#36d399;--grass:#0f1d1a;--road:#05080e}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px}
+pre,.scroll{overflow-x:auto}
+code{overflow-wrap:anywhere}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.P1{background:var(--p1);color:#1a0306}.P2{background:var(--p2);color:#1f0d00}.P3{background:var(--p3);color:#1d1600}.P4{background:var(--p4);color:#fff}
+.muted{color:var(--mute)}.dim{color:var(--dim)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.sample{font-size:12px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:rgba(8,12,20,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1400px;margin:0 auto;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{display:flex;gap:10px;align-items:center;margin-right:auto}
+.brand b{font-size:17px;letter-spacing:-.01em}
+.brand small{display:block;color:var(--mute);font-size:12px;font-weight:500}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs a{color:var(--mute);text-decoration:none;padding:9px 12px;border-radius:9px;font-weight:600;font-size:14px;white-space:nowrap;min-height:40px;display:flex;align-items:center}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--panel2)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl label{font-size:12px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+.ctrl select,.ctrl input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;min-height:38px;font-size:14px}
+.ctrl input[type=number]{width:74px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:700;min-height:40px}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:wait}
+</style>
+<header class="top"><div class="in">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#111a2b" stroke="#223150"/><circle cx="10" cy="10" r="4" fill="none" stroke="#4c8dff" stroke-width="2"/><circle cx="24" cy="10" r="4" fill="none" stroke="#4c8dff" stroke-width="2"/><circle cx="10" cy="24" r="4" fill="none" stroke="#4c8dff" stroke-width="2"/><circle cx="24" cy="24" r="4" fill="none" stroke="#4c8dff" stroke-width="2"/><path d="M13 13l8 8M21 13l-8 8" stroke="#2ad4c0" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div><b>Drone Security Analyst</b><small>Agent prototype: one docked drone watching one property</small></div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#live">Live mission</a><a href="#incidents">Incidents</a><a href="#index">Frame index</a><a href="#ask">Ask the agent</a><a href="#lab">Robustness lab</a><a href="#scale">Scale</a><a href="#method">How it works</a>
+  </nav>
+  <div class="ctrl">
+    <label>Mission<select id="scn"></select></label>
+    <label>Seed<input id="seed" type="number" min="1" max="9999" value="35"></label>
+    <label>Camera noise<select id="sigma"><option value="0">0 (perfect)</option><option value="0.2">0.2</option><option value="0.35" selected>0.35 (realistic)</option><option value="0.5">0.5</option><option value="0.75">0.75</option><option value="1">1.0 (very noisy)</option></select></label>
+    <button class="btn" id="run">Run mission</button>
+  </div>
+</div></header>
+
+<main>
+<style>
+main{max-width:1400px;margin:0 auto;padding:16px 18px 60px}
+.view{display:none}.view.on{display:block}
+.status{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin:2px 0 14px}
+.status .sum{font-size:18px;font-weight:600;line-height:1.35;flex:1 1 560px;max-width:980px}
+.status .score{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.status .score b{color:var(--ink);font-size:15px}
+.live{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:14px}
+@media(max-width:1000px){.live{grid-template-columns:minmax(0,1fr)}}
+.mapbox{padding:10px;position:relative}
+.mapbox svg{width:100%;height:auto;display:block;border-radius:10px}
+.maptools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--mute);padding:6px 4px 0}
+.maptools label{display:flex;gap:6px;align-items:center;min-height:32px}
+.legend{display:flex;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.now{padding:14px;display:flex;flex-direction:column;gap:12px}
+.clock{font:700 34px/1 "JetBrains Mono",monospace;letter-spacing:-.02em}
+.tele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tele>div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.tele>div>small{display:block;color:var(--mute);font-size:11.5px}
+.tele b{font-size:15px}
+.bar{height:6px;background:#1d2a44;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--ok)}
+.frame{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.frame .cap{font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.5;margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:2px 7px}
+.chip.flag{border-color:var(--p2);color:var(--p2)}
+.decision{font-size:13px;border-left:3px solid var(--acc2);padding:4px 0 4px 10px;color:#cfe9e5}
+.tl{margin-top:14px;padding:10px 12px}
+.tlbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tlbar .btn{padding:7px 12px;min-height:38px}
+.tlbar select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:38px}
+#tl{width:100%;height:84px;display:block;cursor:pointer;touch-action:none}
+.feeds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:1000px){.feeds{grid-template-columns:minmax(0,1fr)}}
+.feed{padding:12px 12px 6px;display:flex;flex-direction:column;max-height:360px}
+.feed h3{font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.feed ol{list-style:none;margin:0;padding:0;overflow:auto}
+.feed li{padding:7px 2px;border-top:1px solid var(--line);font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
+.feed li button{all:unset;cursor:pointer;display:flex;gap:8px;align-items:flex-start;width:100%}
+.feed time{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mute);flex:none;padding-top:1px}
+.whatif{margin-top:14px;padding:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.whatif b{font-size:14px;margin-right:6px}
+.whatif .btn{font-size:13px;padding:7px 11px;min-height:38px}
+#wiout{flex-basis:100%;font-size:13.5px;color:var(--mute)}
+</style>
+<section class="view" id="v-live" aria-label="Live mission">
+  <div class="status"><p class="sum" id="summary">Loading the engine and running the mission…</p><div class="score" id="score"></div></div>
+  <div class="live">
+    <div class="card mapbox">
+      <svg id="map" viewBox="0 0 220 156" role="img" aria-label="Property map with the drone, its camera footprint and tracked entities"></svg>
+      <div class="maptools">
+        <div class="legend"><span><i style="background:#4c8dff55;border:1px solid #4c8dff"></i>Camera view</span><span><i style="background:#cbd5e1"></i>Vehicle</span><span><i style="background:#2ad4c0;border-radius:9px"></i>Person</span><span><i style="background:#ff9a3c;border-radius:9px"></i>Fire</span><span><i style="border:1.5px dashed #f2cc4d"></i>Ground truth</span></div>
+        <label><input type="checkbox" id="truth"> Show ground truth (what really happened)</label>
+      </div>
+    </div>
+    <div class="card now" aria-live="polite">
+      <div><div class="clock" id="clock">--:--:--</div><div class="muted" id="frameno"></div></div>
+      <div class="tele" id="tele"></div>
+      <div class="frame"><div class="muted" style="font-size:12px">Camera frame, as the vision model described it</div><div class="cap" id="cap"></div><div class="chips" id="dets"></div></div>
+      <div id="dec"></div>
+    </div>
+  </div>
+  <div class="card tl">
+    <div class="tlbar">
+      <button class="btn ghost" id="prev" aria-label="Previous alert">◀ Alert</button>
+      <button class="btn" id="play" aria-label="Play">▶ Play</button>
+      <button class="btn ghost" id="next" aria-label="Next alert">Alert ▶</button>
+      <select id="speed" aria-label="Playback speed"><option value="60">60× speed</option><option value="300" selected>300× speed</option><option value="1200">1200× speed</option></select>
+      <span class="muted" style="font-size:12.5px">Band: drone mode (blue overwatch, teal patrol, violet verify, grey docked or charging). Markers: alerts. Thin bars below: scripted incidents.</span>
+    </div>
+    <svg id="tl" aria-label="Mission timeline"></svg>
+  </div>
+  <div class="feeds">
+    <div class="card feed"><h3>Alerts <span class="muted" id="nalerts"></span></h3><ol id="falerts"></ol></div>
+    <div class="card feed"><h3>Observation log <span class="muted" id="nlogs"></span></h3><ol id="flogs"></ol></div>
+    <div class="card feed"><h3>Agent reasoning <span class="muted" id="ndec"></span></h3><ol id="fdec"></ol></div>
+  </div>
+  <div class="card whatif">
+    <b>What if…</b><span class="muted" style="font-size:13px">Add an event at the current time and re-run the whole mission:</span>
+    <button class="btn ghost" data-wi="intruder">Intruder at the north fence</button>
+    <button class="btn ghost" data-wi="loiter">Person loitering at the gate</button>
+    <button class="btn ghost" data-wi="smoke">Smoke at the loading dock</button>
+    <button class="btn ghost" data-wi="tailgate">Car tailgates through the gate</button>
+    <button class="btn ghost" data-wi="freeze">Camera freezes</button>
+    <div id="wiout" aria-live="polite"></div>
+  </div>
+</section>
+
+<style>
+.inc{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:14px}
+@media(max-width:900px){.inc{grid-template-columns:minmax(0,1fr)}}
+.inclist{padding:8px;max-height:78vh;overflow:auto}
+.inclist button{all:unset;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px;border-radius:10px;width:100%;box-sizing:border-box}
+.inclist button[aria-pressed=true]{background:var(--panel2)}
+.inclist .t{font-weight:600;font-size:14px}
+.inclist .m{grid-column:2/4;font-size:12.5px;color:var(--mute)}
+.incd{padding:18px}
+.incd h2{font-size:24px;margin:8px 0 4px}
+.factors{margin:14px 0;display:grid;gap:6px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 140px 44px;gap:10px;align-items:center;font-size:13.5px}
+.fbar{position:relative;height:14px;background:var(--bg2);border-radius:4px}
+.fbar i{position:absolute;top:0;height:100%;border-radius:4px}
+.frow b{text-align:right;font-family:"JetBrains Mono",monospace;font-size:13px}
+.total{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.cf{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--acc);padding:10px 12px;border-radius:8px;margin:10px 0;font-size:14px}
+.rec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+@media(max-width:600px){.rec{grid-template-columns:minmax(0,1fr)}}
+.rec div{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.rec small{display:block;color:var(--mute);font-weight:700;margin-bottom:3px}
+.ev{list-style:none;padding:0;margin:8px 0 0}
+.ev li{border-top:1px solid var(--line);padding:8px 0;font-size:13px;display:flex;gap:10px;align-items:baseline}
+.ev button{background:none;border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:var(--acc);font-size:12px;flex:none;min-height:30px}
+</style>
+<section class="view" id="v-incidents" aria-label="Incidents">
+  <div class="inc"><div class="card inclist" id="inclist"></div><div class="card incd" id="incd"><p class="muted">Select an incident.</p></div></div>
+</section>
+
+<style>
+.qform{padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.qform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.qform select,.qform input{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;font-size:16px}
+.sql{background:#060a11;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0;color:#a9c4ff;white-space:pre-wrap}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.mono{white-space:nowrap}
+table.t tr.click{cursor:pointer}table.t tr.click:hover{background:var(--panel2)}
+.twocol{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:1000px){.twocol{grid-template-columns:minmax(0,1fr)}}
+.pad{padding:14px}
+.pad h3{font-size:15px;margin-bottom:6px}
+.results{max-height:64vh;overflow:auto}
+</style>
+<section class="view" id="v-index" aria-label="Frame index">
+  <div class="card qform" id="qform">
+    <label>Object<select id="qobj"><option value="">Any</option><option value="pickup" selected>Truck / pickup</option><option value="sedan">Sedan</option><option value="hatchback">Hatchback</option><option value="suv">SUV</option><option value="van">Van</option><option value="vehicle">Any vehicle</option><option value="person">Person</option><option value="animal">Animal</option><option value="hazard">Fire or smoke</option></select></label>
+    <label>Colour<select id="qcol"><option value="">Any</option><option>blue</option><option>white</option><option>black</option><option>grey</option><option>red</option><option>dark</option></select></label>
+    <label>Zone<select id="qzone"><option value="">Any</option></select></label>
+    <label>From<input id="qfrom" type="time"></label>
+    <label>To<input id="qto" type="time"></label>
+    <label>Caption text<input id="qtext" type="search" placeholder="e.g. hoodie"></label>
+    <button class="btn" id="qrun">Query</button>
+  </div>
+  <div class="twocol">
+    <div class="card pad"><h3 id="qtitle">Detections</h3><pre class="sql" id="qsql"></pre><div class="scroll results"><table class="t stack" id="qres"></table></div></div>
+    <div class="card pad"><h3>Entities in memory</h3><p class="muted" style="font-size:13px;margin:0 0 8px">One row per tracked vehicle, person, animal or fire, after merging duplicate tracks. Unconfirmed single sightings are excluded.</p><div class="scroll results"><table class="t stack" id="ents"></table></div></div>
+  </div>
+</section>
+
+<style>
+.ask{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+@media(max-width:1000px){.ask{grid-template-columns:minmax(0,1fr)}}
+.chat{padding:14px;display:flex;flex-direction:column;gap:12px;min-height:60vh}
+.msgs{display:flex;flex-direction:column;gap:12px;flex:1}
+.q{align-self:flex-end;background:var(--acc);color:#fff;padding:8px 12px;border-radius:14px 14px 2px 14px;max-width:80%}
+.a{background:var(--panel2);border:1px solid var(--line);padding:10px 12px;border-radius:14px 14px 14px 2px;max-width:92%;font-size:14.5px}
+.a details{margin-top:6px;font-size:12.5px;color:var(--mute)}
+.a .tag{font-size:11px;color:var(--acc2);font-weight:700;text-transform:none}
+.askbar{display:flex;gap:8px}
+.askbar input{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
+.ex{display:flex;flex-wrap:wrap;gap:6px}
+.ex button{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:6px 11px;font-size:13px;min-height:34px}
+</style>
+<section class="view" id="v-ask" aria-label="Ask the agent">
+  <div class="ask">
+    <div class="card chat"><div class="msgs" id="msgs"></div>
+      <div class="ex" id="ex"></div>
+      <form class="askbar" id="askf"><input id="askq" autocomplete="off" placeholder="Ask about objects, times, places, alerts or an entity like V-03"><button class="btn">Ask</button></form>
+      <label id="llmrow" class="muted" style="font-size:13px;display:none;gap:6px;align-items:center"><input type="checkbox" id="llm"> Also ask Claude (uses the rows the agent found as context; needs you to be signed in to Claude)</label>
+    </div>
+    <div class="card pad"><h3>Mission summary</h3><p id="asksum" style="font-size:16px;line-height:1.45"></p><p class="sample">Written by the agent from the index, without a language model. Every answer on the left shows the SQL it ran.</p>
+      <h3 style="margin-top:18px">How answers work</h3><p class="muted" style="font-size:14px">A small intent parser maps your question to a query shape (objects, an object type, entries, a time window, a zone, alerts, why an alert fired, an entity's path, or a text search), runs it on the SQLite index in your browser, and writes the answer from the rows.</p></div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{padding:14px}
+.kpi small{color:var(--mute);font-size:12.5px;display:block}
+.kpi .v{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kpi .b{font-size:13px;color:var(--mute)}
+.kpi .b s{color:var(--dim)}
+.labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:1000px){.labgrid{grid-template-columns:minmax(0,1fr)}}
+.chart{width:100%;height:240px;display:block}
+.abl{display:grid;gap:6px;margin-top:6px}
+.abl div{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 56px 54px;gap:8px;align-items:center;font-size:13px}
+.abl i{display:block;height:12px;background:var(--acc);border-radius:3px}
+.abl .full i{background:var(--acc2)}
+.fails{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.fails li{font-size:13.5px;border-left:3px solid var(--p2);padding:2px 0 2px 10px}
+.fails b{display:block}
+.runbox{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0 10px}
+.runbox label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.runbox select,.runbox input[type=number]{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:38px;font-size:15px}
+.runbox .tg{flex-direction:row;align-items:center;gap:5px;font-size:13px;color:var(--ink);min-height:32px}
+</style>
+<section class="view" id="v-lab" aria-label="Robustness lab">
+  <h2 style="font-size:28px;margin:4px 0 4px" id="labh">The reasoning layer cuts false alarms by more than 99% while catching more real incidents</h2>
+  <p class="muted" style="margin:0 0 14px;max-width:900px" id="labp"></p>
+  <div class="kpis" id="kpis"></div>
+  <div class="labgrid">
+    <div class="card pad"><h3>F1 as the camera gets noisier</h3><p class="muted" style="font-size:13px;margin:0">Both agents read the same captions through the same parser; only the reasoning differs. 10 test seeds × 9 scenarios per point.</p><svg class="chart" id="noisechart"></svg></div>
+    <div class="card pad"><h3>What each piece is worth (switch one off at a time)</h3><p class="muted" style="font-size:13px;margin:0">F1 on 20 test seeds; right column is false alarms.</p><div class="abl" id="abl"></div></div>
+  </div>
+  <div class="labgrid">
+    <div class="card pad"><h3>Per scenario (test seeds 301–320)</h3><div class="scroll"><table class="t stack" id="perscn"></table></div></div>
+    <div class="card pad"><h3>Run it yourself</h3><p class="muted" style="font-size:13px;margin:0">Runs both agents in your browser on fresh seeds and scores them against the scripted truth.</p>
+      <div class="runbox">
+        <label>Scenario<select id="lscn"></select></label>
+        <label>Seeds<input id="lseeds" type="number" min="1" max="30" value="5"></label>
+        <label>First seed<input id="lseed0" type="number" min="1" value="1001"></label>
+        <label>Noise<select id="lsig"><option>0</option><option>0.2</option><option selected>0.35</option><option>0.5</option><option>0.75</option><option>1</option></select></label>
+        <label>Night loiter (s)<input id="lloiter" type="number" min="10" max="600" value="90"></label>
+      </div>
+      <div class="runbox" id="ltoggles"></div>
+      <button class="btn" id="lrun">Run experiment</button>
+      <div id="lout" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="labgrid">
+    <div class="card pad"><h3>What failed while building it, and the fix</h3><ul class="fails" id="fails"></ul></div>
+    <div class="card pad"><h3>Night loitering threshold: speed versus false alarms</h3><div class="scroll"><table class="t" id="thr"></table></div>
+      <h3 style="margin-top:16px">24-hour mission (long horizon)</h3><div id="lh"></div></div>
+  </div>
+</section>
+
+<style>
+.archsvg{width:100%;height:auto;display:block}
+.qbars{display:grid;gap:8px;margin-top:8px}
+.qbars div{font-size:13px}
+.qbars .r{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;gap:8px;align-items:center;margin-top:2px;font-size:12px;color:var(--mute)}
+.qbars i{display:block;height:10px;border-radius:3px}
+</style>
+<section class="view" id="v-scale" aria-label="Scale">
+  <h2 style="font-size:28px;margin:4px 0 4px" id="scaleh">One million frames, queried in under a millisecond</h2>
+  <p class="muted" style="margin:0 0 14px;max-width:900px">Measured on this project's 2-core cloud sandbox with the app's own SQLite schema. Scripts and raw numbers are in the report.</p>
+  <div class="kpis" id="skpis"></div>
+  <div class="labgrid">
+    <div class="card pad"><h3>Query time on 1,000,000 frames, without and with the composite indexes</h3><div class="qbars" id="qbars"></div></div>
+    <div class="card pad"><h3>How it would scale to many drones and properties</h3>
+      <svg class="archsvg" viewBox="0 0 520 300" id="arch" role="img" aria-label="Architecture for many drones and sites"></svg>
+    </div>
+  </div>
+  <div class="labgrid">
+    <div class="card pad"><h3>Design choices that make it scale</h3><ul style="margin:0;padding-left:18px;font-size:14px;display:grid;gap:6px">
+      <li><b>One agent per drone, no shared state.</b> Memory, cross-checks and incidents are per drone, so drones shard across cores or containers. Measured: 2 shards ran <span id="shs"></span> faster on 2 cores.</li>
+      <li><b>Bounded memory.</b> People are forgotten after an hour out of sight, vehicles after six; merged and dismissed tracks are dropped. A 24-hour mission ends with a handful of live tracks.</li>
+      <li><b>Every row carries site and drone.</b> Composite indexes (site, object, time), (site, time), (site, entity) match the questions people ask; partition by site and day in production.</li>
+      <li><b>Summaries, not raw frames, as context.</b> The agent reasons over entities and incidents (kilobytes), not frames; a language model, if added, would see the same compact context.</li>
+      <li><b>Perception at the edge.</b> Captions are produced next to the dock; only text and telemetry travel, about 100 bytes per frame instead of video.</li>
+    </ul></div>
+    <div class="card pad"><h3>Agent throughput and memory</h3><div id="agentperf" style="font-size:14px"></div></div>
+  </div>
+</section>
+
+<style>
+.pipe{width:100%;height:auto;display:block}
+.innov{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:1000px){.innov{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.innov{grid-template-columns:minmax(0,1fr)}}
+.innov div{padding:14px}
+.innov b{display:block;font-size:15px;margin-bottom:4px}
+.innov p{margin:0;font-size:13.5px;color:var(--mute)}
+.lim{font-size:14px;margin:0;padding-left:18px;display:grid;gap:6px}
+</style>
+<section class="view" id="v-method" aria-label="How it works">
+  <h2 style="font-size:28px;margin:4px 0 10px">How the agent works</h2>
+  <div class="card pad"><svg class="pipe" viewBox="0 0 1000 210" id="pipe" role="img" aria-label="Pipeline from drone to dashboard"></svg></div>
+  <div class="innov">
+    <div class="card"><b>A. Robustness lab</b><p>The simulator writes captions the way a vision model would, mistakes included (missed and invented objects, colour drift, wrong landmarks). Ground truth lets every claim be measured.</p></div>
+    <div class="card"><b>B. Entity memory</b><p>Sightings become entities with stable IDs. Confirmation needs two sightings; tracks are stitched across gaps; entries need two sightings inside; parking memory keeps a parked car the same car.</p></div>
+    <div class="card"><b>C. Explainable risk</b><p>Every alert is a sum of named factors (zone, time, familiarity, dwell, tampering, confidence) with a counterfactual. One incident per subject, escalating instead of repeating.</p></div>
+    <div class="card"><b>D. Drone-aware checks and actions</b><p>Frozen feed, GPS jump, landmark mismatch, battery, wind and link. The agent re-tasks the drone to look again, read a plate or search, and returns it to dock when the battery is critical.</p></div>
+  </div>
+  <div class="labgrid">
+    <div class="card pad"><h3>Assumptions</h3><ul class="lim">
+      <li>Video is simulated as text captions, as the brief allows. The noise model stands in for a real vision model; its error rates are assumptions, not measurements.</li>
+      <li>One property, one docked drone with a scheduled perimeter patrol and charging breaks. The dock has a mast camera covering the gate and driveway while the drone charges.</li>
+      <li>People are not identified by face (a deliberate privacy choice); vehicles are identified by plate, make, colour and type against the owner's register.</li>
+      <li>The core agent uses no language model, so it works for every viewer of this page. A model can be added for free-form answers and captioning.</li>
+    </ul></div>
+    <div class="card pad"><h3>Known limitations</h3><ul class="lim">
+      <li>A feed that freezes on an empty frame cannot be detected from captions; it needs image hashes.</li>
+      <li>Over a full 24-hour mission recall is lower than in the short scenarios: incidents during charging breaks are seen late or not at all (the loading-dock fire is caught about 25 minutes late in every run), and identity drift builds up over a day.</li>
+      <li>Confirmation costs time: median 20 s to alert, and loitering waits for its threshold.</li>
+      <li>Results come from a simulator written for this project; the next step is real footage through a vision model.</li>
+    </ul></div>
+  </div>
+</section>
+</main>
+
+<script src="vendor/sql-wasm.js"></script>
+<script>window.SQLJS_CONFIG = { locateFile: (f) => 'vendor/' + f };</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
